@@ -20,6 +20,7 @@ package org.apache.pulsar.io.jcloud.writer;
 
 import static org.apache.commons.lang3.StringUtils.isNotEmpty;
 import com.azure.core.util.BinaryData;
+import com.azure.identity.WorkloadIdentityCredentialBuilder;
 import com.azure.storage.blob.BlobClient;
 import com.azure.storage.blob.BlobContainerClient;
 import com.azure.storage.blob.BlobContainerClientBuilder;
@@ -41,7 +42,12 @@ public class AzureBlobWriter implements BlobWriter {
         BlobContainerClientBuilder containerClientBuilder = new BlobContainerClientBuilder();
         containerClientBuilder.containerName(sinkConfig.getBucket());
 
-        if (isNotEmpty(sinkConfig.getAzureStorageAccountConnectionString())) {
+        if (sinkConfig.isUseDefaultCredentials()) {
+            // Send bearer tokens only to the Azure Blob endpoint of the selected account.
+            containerClientBuilder.endpoint("https://" + sinkConfig.getAzureStorageAccountName()
+                    + ".blob.core.windows.net");
+            containerClientBuilder.credential(new WorkloadIdentityCredentialBuilder().build());
+        } else if (isNotEmpty(sinkConfig.getAzureStorageAccountConnectionString())) {
             containerClientBuilder.connectionString(sinkConfig.getAzureStorageAccountConnectionString());
         } else if (isNotEmpty(sinkConfig.getAzureStorageAccountSASToken())) {
             containerClientBuilder.endpoint(sinkConfig.getEndpoint());

@@ -9,6 +9,15 @@ The [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/s
 
 ![](/docs/azure-blob-storage-sink.png)
 
+## Workload identity
+
+Set `useDefaultCredentials` to `true` and supply `azureStorageAccountName` and
+`bucket` (the container name). This path uses the public Azure Blob endpoint.
+The connector pod must have an Azure federated token and the client and tenant
+IDs injected by the AKS workload identity webhook. Grant the managed identity
+Storage Blob Data Contributor on the destination container. Omit the connection
+string, account key and SAS token.
+
 ## Quick start
 
 ### Prerequisites

@@ -30,8 +30,7 @@ import org.junit.Test;
  */
 public class AzureBlobWriterTest {
 
-    @Test
-    public void initTest() throws IOException {
+    private Map<String, Object> config() {
         Map<String, Object> config = new HashMap<>();
         config.put("provider", PROVIDER_AZURE);
         config.put("azureStorageAccountName", "azureName");
@@ -43,10 +42,42 @@ public class AzureBlobWriterTest {
         config.put("timePartitionPattern", "yyyy-MM-dd");
         config.put("timePartitionDuration", "2d");
         config.put("batchSize", 10);
-        CloudStorageSinkConfig cloudStorageSinkConfig = CloudStorageSinkConfig.load(config);
+        return config;
+    }
+
+    @Test
+    public void initTest() throws IOException {
+        CloudStorageSinkConfig cloudStorageSinkConfig = CloudStorageSinkConfig.load(config());
         cloudStorageSinkConfig.validate();
 
         AzureBlobWriter writer = new AzureBlobWriter(cloudStorageSinkConfig);
         writer.close();
+    }
+
+    @Test
+    public void workloadIdentityNeedsOnlyAccountName() throws IOException {
+        Map<String, Object> config = config();
+        config.remove("azureStorageAccountKey");
+        config.remove("endpoint");
+        config.put("azureStorageAccountName", "testaccount");
+        config.put("useDefaultCredentials", true);
+        CloudStorageSinkConfig.load(config).validate();
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void workloadIdentityRejectsSharedKey() throws IOException {
+        Map<String, Object> config = config();
+        config.put("azureStorageAccountName", "testaccount");
+        config.put("useDefaultCredentials", true);
+        CloudStorageSinkConfig.load(config).validate();
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void workloadIdentityRejectsInvalidAccount() throws IOException {
+        Map<String, Object> config = config();
+        config.remove("azureStorageAccountKey");
+        config.put("azureStorageAccountName", "example.invalid/path");
+        config.put("useDefaultCredentials", true);
+        CloudStorageSinkConfig.load(config).validate();
     }
 }
