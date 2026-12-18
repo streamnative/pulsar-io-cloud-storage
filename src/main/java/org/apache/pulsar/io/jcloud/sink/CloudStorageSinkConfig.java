@@ -124,8 +124,8 @@ public class CloudStorageSinkConfig extends BlobStoreAbstractConfig {
     private String stsRegion;
 
     /**
-     * If specified, indicates to use the default credentials form the underlying node,
-     * rather than using the specified key and secret.
+     * Use platform credentials. Azure uses the projected workload token and
+     * Google Cloud Storage uses Application Default Credentials.
      */
     private boolean useDefaultCredentials = false;
 
@@ -146,7 +146,16 @@ public class CloudStorageSinkConfig extends BlobStoreAbstractConfig {
             checkNotNull(accessKeyId, "accessKeyId property not set.");
             checkNotNull(secretAccessKey, "secretAccessKey property not set.");
         }
-        if (getProvider().equalsIgnoreCase(PROVIDER_AZURE) && isEmpty(azureStorageAccountConnectionString)) {
+        if (useDefaultCredentials && getProvider().equalsIgnoreCase(PROVIDER_GCS)) {
+            checkArgument(isEmpty(gcsServiceAccountKeyFileContent) && isEmpty(gcsServiceAccountKeyFilePath),
+                    "GCS default credentials cannot be combined with a service account key.");
+        }
+        if (useDefaultCredentials && getProvider().equalsIgnoreCase(PROVIDER_AZURE)) {
+            checkArgument(isEmpty(azureStorageAccountKey) && isEmpty(azureStorageAccountConnectionString)
+                    && isEmpty(azureStorageAccountSASToken), "Azure workload identity cannot use static credentials.");
+            checkArgument(azureStorageAccountName != null && azureStorageAccountName.matches("[a-z0-9]{3,24}"),
+                    "A valid Azure storage account name is required for workload identity.");
+        } else if (getProvider().equalsIgnoreCase(PROVIDER_AZURE) && isEmpty(azureStorageAccountConnectionString)) {
             checkArgument(isNotBlank(getEndpoint()),
                     "endpoint property must be set.");
         }

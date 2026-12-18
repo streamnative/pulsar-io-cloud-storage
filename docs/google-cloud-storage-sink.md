@@ -9,6 +9,15 @@ The [Google Cloud Storage](https://cloud.google.com/storage/docs) sink connector
 
 ![](/docs/google-cloud-storage-sink.png)
 
+## Workload identity
+
+Set `useDefaultCredentials` to `true` and supply `bucket`. On GKE the Google
+Cloud Storage client obtains Application Default Credentials through the GKE
+metadata server. Bind the Kubernetes service account to the Google service
+account and grant that identity Storage Object User on the destination bucket
+so retried writes can replace existing objects. Omit the service account key
+file and key contents.
+
 ## Quick start
 
 ### Prerequisites

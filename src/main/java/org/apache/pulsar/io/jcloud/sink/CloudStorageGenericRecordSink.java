@@ -20,6 +20,7 @@ package org.apache.pulsar.io.jcloud.sink;
 
 import static org.apache.pulsar.io.jcloud.BlobStoreAbstractConfig.PROVIDER_AWSS3V2;
 import static org.apache.pulsar.io.jcloud.BlobStoreAbstractConfig.PROVIDER_AZURE;
+import static org.apache.pulsar.io.jcloud.BlobStoreAbstractConfig.PROVIDER_GCS;
 import java.io.IOException;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +30,7 @@ import org.apache.pulsar.io.core.annotations.Connector;
 import org.apache.pulsar.io.core.annotations.IOType;
 import org.apache.pulsar.io.jcloud.writer.AzureBlobWriter;
 import org.apache.pulsar.io.jcloud.writer.BlobWriter;
+import org.apache.pulsar.io.jcloud.writer.GcsBlobWriter;
 import org.apache.pulsar.io.jcloud.writer.JCloudsBlobWriter;
 import org.apache.pulsar.io.jcloud.writer.S3BlobWriter;
 
@@ -54,12 +56,13 @@ public class CloudStorageGenericRecordSink extends BlobStoreAbstractSink<CloudSt
 
     @Override
     protected BlobWriter initBlobWriter(CloudStorageSinkConfig sinkConfig) {
-        //TODO: replace jclouds with native SDK for GCS
         String provider = sinkConfig.getProvider();
         if (provider.equalsIgnoreCase(PROVIDER_AWSS3V2)) {
             return new S3BlobWriter(sinkConfig);
         } else if (provider.equalsIgnoreCase(PROVIDER_AZURE)) {
             return new AzureBlobWriter(sinkConfig);
+        } else if (provider.equalsIgnoreCase(PROVIDER_GCS) && sinkConfig.isUseDefaultCredentials()) {
+            return new GcsBlobWriter(sinkConfig.getBucket());
         } else {
             return new JCloudsBlobWriter(sinkConfig);
         }
